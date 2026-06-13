@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LAST FIT | 배경훈 교수님 전용 복귀 브리핑 포털</title>
+    <meta name="description" content="롤 복귀 소환사를 위한 맞춤형 패치 브리핑 및 챔피언 매치업 분석 대시보드">
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800;900&family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap"
+        rel="stylesheet">
+
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+
+    <!-- 배경 글로우 장식 -->
+    <div class="bg-glow bg-glow-1"></div>
+    <div class="bg-glow bg-glow-2"></div>
+
+    <div class="page-wrapper">
+
+        <!-- =============================================
+             SECTION 1: 히어로 / API 키 입력 영역
+             ============================================= -->
+        <header class="hero-section">
+            <div class="hero-inner">
+                <!-- 로고 및 타이틀 -->
+                <div class="hero-brand">
+                    <div class="brand-icon">
+                        <i class="fa-solid fa-shield-halved"></i>
+                    </div>
+                    <div class="brand-text">
+                        <span class="brand-sub">HEXTECH TACTICAL BRIEFING SYSTEM</span>
+                        <h1 class="brand-title">LAST FIT</h1>
+                        <p class="brand-desc">배경훈 교수님 전용 롤 복귀 브리핑 포털</p>
+                    </div>
+                </div>
+
+                <!-- 소환사 고정 프로필 배지 -->
+                <div class="summoner-badge">
+                    <div class="badge-avatar">
+                        <i class="fa-solid fa-user-ninja"></i>
+                    </div>
+                    <div class="badge-info">
+                        <span class="badge-label">TARGET SUMMONER</span>
+                        <span class="badge-name" id="summoner-name-display">{{ summoner_id }}</span>
+                        <span class="badge-status" id="summoner-status-display">
+                            <span class="status-dot"></span>대기 중
+                        </span>
+                    </div>
+                </div>
+
+                <!-- API 키 입력 폼 -->
+                <div class="api-input-panel" id="api-input-panel">
+                    <div class="input-panel-header">
+                        <i class="fa-solid fa-key"></i>
+                        <span>Riot API 브리핑 키 입력</span>
+                    </div>
+                    <p class="input-panel-desc">
+                        <a href="https://developer.riotgames.com" target="_blank"
+                            rel="noopener">developer.riotgames.com</a>에서 발급받은<br>
+                        당일 유효 API 키를 입력하고 대시보드를 생성하세요.
+                    </p>
+                    <div class="input-row">
+                        <input type="text" id="api-key-input" class="api-key-field"
+                            placeholder="RGAPI-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" autocomplete="off"
+                            spellcheck="false">
+                        <button class="btn-generate" id="btn-generate" onclick="generateBriefing()">
+                            <i class="fa-solid fa-bolt"></i>
+                            <span>대시보드 생성하기</span>
+                        </button>
+                    </div>
+                    <!-- 오류 메시지 표시 -->
+                    <div class="input-error" id="input-error" style="display:none;">
+                        <i class="fa-solid fa-circle-exclamation"></i>
+                        <span id="input-error-text"></span>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- =============================================
+             SECTION 2: 메인 대시보드 (로딩 후 표시)
+             ============================================= -->
+        <main class="dashboard-main" id="dashboard-main" style="display:none;">
+
+            <!-- 로딩 오버레이 -->
+            <div class="loading-overlay" id="loading-overlay" style="display:none;">
+                <div class="loading-inner">
+                    <div class="loading-hexagon">
+                        <i class="fa-solid fa-shield-halved"></i>
+                    </div>
+                    <p class="loading-text">라이엇 API 연동 중...</p>
+                    <p class="loading-sub">소환사 전적 데이터를 분석하고 있습니다</p>
+                </div>
+            </div>
+
+            <!-- 소환사 상태 배너 -->
+            <div class="status-banner" id="status-banner">
+                <div class="status-banner-inner">
+                    <div class="status-summoner">
+                        <i class="fa-solid fa-user-shield status-icon"></i>
+                        <div>
+                            <span class="status-label">SUMMONER</span>
+                            <span class="status-name" id="dash-summoner-name">—</span>
+                        </div>
+                    </div>
+                    <div class="status-divider"></div>
+                    <div class="status-item">
+                        <i class="fa-solid fa-clock text-gold"></i>
+                        <div>
+                            <span class="status-label">마지막 접속</span>
+                            <span class="status-value" id="dash-last-active">—</span>
+                        </div>
+                    </div>
+                    <div class="status-divider"></div>
+                    <div class="status-item">
+                        <i class="fa-solid fa-calendar-days text-blue"></i>
+                        <div>
+                            <span class="status-label">경과 일수</span>
+                            <span class="status-value" id="dash-diff-days">—</span>
+                        </div>
+                    </div>
+                    <div class="status-divider"></div>
+                    <div class="status-item">
+                        <i class="fa-solid fa-circle-dot" id="dash-status-icon"></i>
+                        <div>
+                            <span class="status-label">계정 상태</span>
+                            <span class="status-value" id="dash-account-status">—</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2분할 메인 그리드 -->
+            <div class="dashboard-grid">
+
+                <!-- ── 왼쪽: 패치 브리핑 패널 ── -->
+                <section class="panel patch-panel" id="patch-panel">
+                    <div class="panel-header">
+                        <h2><i class="fa-solid fa-file-invoice icon-gold"></i> 맞춤 복귀 브리핑</h2>
+                        <span class="panel-subtitle">접속일 기준 가장 알맞은 패치 핵심 요약 1개</span>
+                    </div>
+
+                    <!-- 휴면 경고 카드 (is_dormant=true 시 표시) -->
+                    <div class="dormant-warning-card" id="dormant-warning-card" style="display:none;">
+                        <div class="warning-icon-wrap">
+                            <i class="fa-solid fa-triangle-exclamation"></i>
+                        </div>
+                        <h3 class="warning-title" id="warning-title">전적 조회 불가</h3>
+                        <p class="warning-detail" id="warning-detail"></p>
+                        <p class="warning-tip">
+                            <i class="fa-solid fa-circle-info"></i>
+                            최근 4개월(120일)간 플레이 기록이 없어 실시간 조회가 불가합니다.
+                            아래에 임시 조치로 가장 포괄적인 복귀 가이드를 안내해 드립니다.
+                        </p>
+                    </div>
+
+                    <!-- 선택된 단일 패치 브리핑 카드 -->
+                    <div class="selected-patch-card" id="selected-patch-card" style="display:none;">
+                        <div class="patch-card-meta">
+                            <span class="patch-version-tag" id="patch-version-tag">
+                                <i class="fa-solid fa-shield-halved"></i> 패치 v—
+                            </span>
+                            <span class="patch-date-tag" id="patch-date-tag">
+                                <i class="fa-regular fa-calendar-days"></i> — 배포 기준
+                            </span>
+                        </div>
+
+                        <div class="patch-section">
+                            <h4 class="patch-section-title gold">
+                                <i class="fa-solid fa-circle-notch"></i> 핵심 변화 요약
+                            </h4>
+                            <ul class="briefing-list" id="patch-changes-list"></ul>
+                        </div>
+
+
+                    </div>
+
+                    <!-- 초기 플레이스홀더 -->
+                    <div class="panel-placeholder" id="patch-placeholder">
+                        <i class="fa-solid fa-scroll placeholder-icon"></i>
+                        <p>API 키를 입력하고 대시보드를 생성하면<br>맞춤 복귀 브리핑이 이 자리에 나타납니다.</p>
+                    </div>
+                </section>
+
+                <!-- ── 오른쪽: 최신 메타 패널 ── -->
+                <section class="panel meta-panel" id="meta-panel">
+                    <div class="panel-header">
+                        <h2><i class="fa-solid fa-compass-drafting icon-blue"></i> 현재 최신 메타 분석</h2>
+                        <span class="panel-subtitle" id="meta-panel-subtitle">최신 패치 기준 핵심 전술 흐름</span>
+                    </div>
+
+                    <div class="current-meta-container" id="meta-container" style="display:none;">
+                        <div class="meta-status-banner">
+                            <span class="meta-season-label">CURRENT METAGAME</span>
+                            <div class="active-badge">
+                                <span class="pulse-dot"></span>
+                                <span id="meta-patch-label">ACTIVE</span>
+                            </div>
+                        </div>
+                        <ul class="latest-meta-list" id="meta-list"></ul>
+                    </div>
+
+                    <!-- 초기 플레이스홀더 -->
+                    <div class="panel-placeholder" id="meta-placeholder">
+                        <i class="fa-solid fa-hat-wizard placeholder-icon"></i>
+                        <p>대시보드 생성 후<br>최신 메타 정보가 표시됩니다.</p>
+                    </div>
+                </section>
+            </div>
+
+            <!-- ── 하단: 챔피언 매치업 분석기 ── -->
+            <section class="panel matchup-panel" id="matchup-panel">
+                <div class="panel-header">
+                    <h2><i class="fa-solid fa-swords icon-gold"></i> 실시간 1대1 매치업 분석기</h2>
+                    <span class="panel-subtitle">교수님의 챔피언과 상대를 선택하여 맞춤 대응 전술을 확인하세요.</span>
+                </div>
+
+                <div class="analyzer-interface">
+                    <div class="selectors-container">
+                        <div class="selector-field">
+                            <label for="my-champ-select">
+                                <i class="fa-solid fa-shield-halved text-blue"></i> 내 챔피언
+                            </label>
+                            <div class="select-wrapper">
+                                <select id="my-champ-select">
+                                    <option value="" selected disabled>챔피언 선택</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="vs-divider">VS</div>
+
+                        <div class="selector-field">
+                            <label for="opp-champ-select">
+                                <i class="fa-solid fa-swords text-danger"></i> 상대 챔피언
+                            </label>
+                            <div class="select-wrapper">
+                                <select id="opp-champ-select" disabled>
+                                    <option value="" selected disabled>내 챔피언을 먼저 선택하세요</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 매치업 결과 -->
+                    <div class="analyzer-result-container">
+                        <div class="placeholder-card" id="analyzer-placeholder">
+                            <i class="fa-solid fa-hat-wizard placeholder-icon"></i>
+                            <h3>대결 전술 분석 대기 중</h3>
+                            <p>챔피언을 모두 선택하면 맞춤형 빌드와 전략이 표시됩니다.</p>
+                        </div>
+
+                        <div class="matchup-result-card" id="matchup-result-card" style="display:none;">
+                            <div class="result-card-header">
+                                <div class="combatants-banner">
+                                    <div class="combatant self">
+                                        <div class="combatant-portrait-container">
+                                            <img src="" id="result-self-img" class="combatant-img" alt="내 챔피언">
+                                        </div>
+                                        <span class="combatant-name" id="result-self-name"></span>
+                                    </div>
+                                    <div class="vs-glow-badge">VS</div>
+                                    <div class="combatant opponent">
+                                        <div class="combatant-portrait-container">
+                                            <img src="" id="result-opp-img" class="combatant-img" alt="상대 챔피언">
+                                        </div>
+                                        <span class="combatant-name text-gold" id="result-opp-name"></span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="result-card-body">
+                                <div class="info-section items">
+                                    <h5><i class="fa-solid fa-shield-cat text-blue"></i> 추천 핵심 빌드</h5>
+                                    <p id="result-items-text"></p>
+                                </div>
+                                <div class="info-section tips">
+                                    <h5><i class="fa-solid fa-lightbulb text-gold"></i> 라인전 대응 팁</h5>
+                                    <p id="result-tips-text"></p>
+                                </div>
+                                <div class="info-section warning">
+                                    <h5><i class="fa-solid fa-triangle-exclamation text-danger"></i> 핵심 주의 사항</h5>
+                                    <p id="result-warning-text"></p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+
+        <!-- 푸터 -->
+        <footer class="dashboard-footer">
+            <p>&copy; 2026 한국공학대학교 생성형 AI 활용 팀 프로젝트. All rights reserved.</p>
+            <p class="footer-note">이 웹앱은 배경훈 교수님의 즐거운 협곡 라이프를 위해 제작되었습니다.</p>
+        </footer>
+    </div>
+
+    <!-- Jinja2로 매치업 데이터 주입 -->
+    <script>
+        const MATCHUP_DATA = {{ matchups | tojson }};
+        const SUMMONER_ID = "{{ summoner_id }}";
+    </script>
+
+    <!-- Custom JS -->
+    <script src="js/script.js"></script>
+</body>
+
+</html>
